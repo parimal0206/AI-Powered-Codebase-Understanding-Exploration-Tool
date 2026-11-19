@@ -15,7 +15,7 @@ export default function LoginPage({ onLogin, error }) {
       <div className="login-modal">
         <h2 className="login-title">Log in</h2>
         <p className="login-subtitle">
-          Enter your membership credentials to access CodeLens analysis.
+          Enter any valid email address and password to access CodeLens analysis.
         </p>
 
         <form onSubmit={handleSubmit} className="login-form">

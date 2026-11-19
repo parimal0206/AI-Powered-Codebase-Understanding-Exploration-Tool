@@ -35,6 +35,18 @@ export default function ExplorerLayout({
     return onAnalyzeZip(zipFile)
   }
 
+  const exportAnalysis = () => {
+    if (!analysisData) return
+    const blob = new Blob([JSON.stringify(analysisData, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    const safeName = analysisData.projectName?.replace(/[^a-z0-9-_]+/gi, '-') || 'analysis'
+    link.href = url
+    link.download = `${safeName}-codelens.json`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   return (
     <div className="explorer">
       <aside className="explorer-sidebar">
@@ -149,6 +161,11 @@ export default function ExplorerLayout({
               </>
             )}
           </div>
+          {analysisData && (
+            <button className="btn btn-ghost" type="button" onClick={exportAnalysis}>
+              Export JSON
+            </button>
+          )}
         </div>
 
         <div className="explorer-tabs">

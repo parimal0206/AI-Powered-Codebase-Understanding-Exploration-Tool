@@ -46,7 +46,7 @@ export default function ChatBot({ repoUrl, codebaseContext, projectName, authTok
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
+          Authorization: 'Bearer ' + authToken,
         },
         body: JSON.stringify({ message: userMsg, repoUrl, codebaseContext }),
       })

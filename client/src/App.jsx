@@ -37,7 +37,7 @@ function App() {
     const validate = async () => {
       try {
         const res = await fetch(`${API}/auth/me`, {
-          headers: { Authorization: `Bearer ${authToken}` },
+          headers: { Authorization: 'Bearer ' + authToken },
         })
         if (!res.ok) throw new Error('Session expired')
       } catch {
@@ -77,7 +77,7 @@ function App() {
       if (authToken) {
         await fetch(`${API}/auth/logout`, {
           method: 'POST',
-          headers: { Authorization: `Bearer ${authToken}` },
+          headers: { Authorization: 'Bearer ' + authToken },
         })
       }
     } catch {
@@ -106,7 +106,7 @@ function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${authToken}`,
+          Authorization: 'Bearer ' + authToken,
         },
         body: JSON.stringify({ repoUrl: url }),
       })
@@ -144,7 +144,7 @@ function App() {
       const res = await fetch(`${API}/analyze-zip`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${authToken}`,
+          Authorization: 'Bearer ' + authToken,
         },
         body: form,
       })

@@ -88,23 +88,9 @@ app.post("/api/auth/login", async (req, res) => {
     return res.status(400).json({ error: "email and password are required" });
   }
 
-  const credentials = getCredentialMap();
-  if (!credentials.size) {
-    return res.status(500).json({
-      error: "Server login credentials are not configured. Set LOGIN_USERS in server .env",
-    });
-  }
-
-  const expectedPassword = credentials.get(normalizedEmail);
-  if (!expectedPassword || expectedPassword !== normalizedPassword) {
-    return res.status(401).json({ error: "Invalid email or password" });
-  }
-
-  const memberEmails = getMemberEmails();
-  if (memberEmails.length > 0 && !memberEmails.includes(normalizedEmail)) {
-    return res.status(403).json({
-      error: "This account does not have an active membership.",
-    });
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailPattern.test(normalizedEmail)) {
+    return res.status(400).json({ error: "Enter a valid email address" });
   }
 
   const user = { email: normalizedEmail, name: normalizedEmail.split("@")[0] || "User", membership: "active" };

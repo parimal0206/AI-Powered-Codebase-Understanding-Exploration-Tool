@@ -18,6 +18,7 @@ const DEFAULT_EXCLUDE = [
 ];
 
 const MAX_FILE_SIZE = 100000; // 100KB
+const MAX_FETCH_FILES = 300
 
 function httpGet(url, headers = {}) {
   return new Promise((resolve, reject) => {
@@ -99,9 +100,10 @@ async function fetchRepoFiles(repoUrl, token = null, onProgress = null) {
   if (!treeData.tree) throw new Error("Failed to fetch repository tree");
 
   // Filter files
-  const filesToFetch = treeData.tree.filter(
-    (item) => item.type === "blob" && item.size <= MAX_FILE_SIZE && shouldIncludeFile(item.path)
-  );
+  const filesToFetch = treeData.tree
+    .filter((item) => item.type === "blob" && item.size <= MAX_FILE_SIZE && shouldIncludeFile(item.path))
+    .sort((a, b) => a.path.localeCompare(b.path))
+    .slice(0, MAX_FETCH_FILES);
 
   if (filesToFetch.length === 0) throw new Error("No matching files found in repository");
 
