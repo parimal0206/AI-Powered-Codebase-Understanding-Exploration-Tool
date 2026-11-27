@@ -257,6 +257,25 @@ body {
   padding: 10px 12px;
 }
 
+.auth-password-hint {
+  margin-top: -4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.auth-mode-toggle {
+  display: block;
+  margin: 16px auto 0;
+  padding: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-light);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.auth-mode-toggle:hover { color: var(--text-primary); }
+
 .feature-card {
   padding: 20px; text-align: left;
 }
@@ -537,6 +556,34 @@ body {
   padding: 24px; overflow-x: auto; text-align: center;
 }
 .diagram-container svg { max-width: 100%; height: auto; }
+
+.architecture-card { padding: 28px; }
+.architecture-heading {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 20px; flex-wrap: wrap; margin-bottom: 20px;
+}
+.architecture-heading h3 { margin-bottom: 8px; }
+.architecture-heading p, .architecture-empty p {
+  color: var(--text-secondary); font-size: 14px; line-height: 1.7;
+  max-width: 760px;
+}
+.architecture-legend {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--text-secondary); font-size: 12px; white-space: nowrap;
+}
+.architecture-legend-dot {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--accent-light);
+}
+.architecture-canvas {
+  min-height: 480px; overflow: auto; border: 1px solid var(--border);
+  border-radius: var(--radius); background: var(--bg-primary);
+}
+.architecture-canvas .diagram-container { min-height: 480px; }
+.architecture-canvas .diagram-container svg { min-width: 720px; }
+.architecture-empty h3 { margin-bottom: 8px; }
+.architecture-warning {
+  margin-top: 16px; color: var(--warning); font-size: 13px; line-height: 1.6;
+}
 
 .abstractions-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

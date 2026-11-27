@@ -529,17 +529,48 @@ Now, directly provide a super beginner-friendly Markdown output:`;
 }
 
 // ─── Step 5: Generate Mermaid Diagram ───
-function generateMermaidDiagram(abstractions, relationships) {
+function generateMermaidDiagram(abstractions, relationships, files) {
   const lines = ["flowchart TD"];
+  const modules = new Map();
 
-  abstractions.forEach((a, i) => {
-    const name = a.name.replace(/"/g, "").substring(0, 40);
-    lines.push(`    A${i}["${name}"]`);
+  const safeLabel = (value, maxLength) =>
+    String(value || "")
+      .replace(/[\r\n"]/g, " ")
+      .replace(/[|{}\[\]<>]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .substring(0, maxLength);
+
+  abstractions.forEach((abstraction, index) => {
+    const moduleCounts = new Map();
+    for (const fileIndex of abstraction.files) {
+      const filePath = files[fileIndex]?.path;
+      if (!filePath) continue;
+
+      const parts = filePath.split("/");
+      const moduleName = parts.length > 1 ? parts.slice(0, -1).join("/") : "Project root";
+      moduleCounts.set(moduleName, (moduleCounts.get(moduleName) || 0) + 1);
+    }
+
+    const moduleName = [...moduleCounts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] || "Unmapped";
+    if (!modules.has(moduleName)) modules.set(moduleName, []);
+    modules.get(moduleName).push(index);
   });
 
+  let moduleIndex = 0;
+  for (const [moduleName, abstractionIndices] of modules) {
+    lines.push(`    subgraph M${moduleIndex}["${safeLabel(moduleName, 60)}"]`);
+    lines.push("        direction TB");
+    for (const index of abstractionIndices) {
+      lines.push(`        A${index}["${safeLabel(abstractions[index].name, 50)}"]`);
+    }
+    lines.push("    end");
+    moduleIndex += 1;
+  }
+
   for (const rel of relationships.details) {
-    let label = rel.label.replace(/"/g, "").replace(/\n/g, " ");
-    if (label.length > 30) label = label.substring(0, 27) + "...";
+    const label = safeLabel(rel.label, 30) || "related to";
     lines.push(`    A${rel.from} -- "${label}" --> A${rel.to}`);
   }
 
@@ -643,7 +674,7 @@ async function runFullAnalysisFromFiles(projectName, files, onProgress) {
     }
 
     // Generate diagram
-    const mermaidDiagram = generateMermaidDiagram(abstractions, relationships);
+    const mermaidDiagram = generateMermaidDiagram(abstractions, relationships, files);
 
     // Build codebase context for chat
     const codebaseContext = `

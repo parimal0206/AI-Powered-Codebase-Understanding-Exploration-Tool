@@ -50,17 +50,17 @@ function App() {
     validate()
   }, [authToken])
 
-  const handleLogin = async (email, password) => {
+  const handleAuth = async (action, email, password) => {
     setError(null)
     try {
-      const res = await fetch(`${API}/auth/login`, {
+      const res = await fetch(`${API}/auth/${action}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       })
       const json = await parseApiResponse(res)
       if (!res.ok) {
-        throw new Error(json?.error || `Login failed (${res.status})`)
+        throw new Error(json?.error || `${action === 'register' ? 'Registration' : 'Login'} failed (${res.status})`)
       }
 
       setAuthToken(json.token)
@@ -71,6 +71,9 @@ function App() {
       setError(err.message)
     }
   }
+
+  const handleLogin = (email, password) => handleAuth('login', email, password)
+  const handleRegister = (email, password) => handleAuth('register', email, password)
 
   const handleLogout = async () => {
     try {
@@ -168,7 +171,7 @@ function App() {
   return (
     <>
       {!user && (
-        <LoginPage onLogin={handleLogin} error={error} />
+        <LoginPage onLogin={handleLogin} onRegister={handleRegister} error={error} />
       )}
       {user && (
         <ExplorerLayout

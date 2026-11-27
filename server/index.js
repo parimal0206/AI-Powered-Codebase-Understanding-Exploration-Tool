@@ -5,6 +5,7 @@ const crypto = require("crypto");
 const multer = require("multer");
 const { runFullAnalysis, runFullAnalysisFromFiles, chatWithCodebase } = require("./services/aiService");
 const { extractZipToFiles } = require("./services/zipService");
+const { findUser, registerUser, verifyUserPassword } = require("./services/userStore");
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -46,6 +47,12 @@ function getMemberEmails() {
     .filter(Boolean);
 }
 
+function passwordsMatch(provided, configured) {
+  const providedHash = crypto.createHash("sha256").update(provided).digest();
+  const configuredHash = crypto.createHash("sha256").update(configured).digest();
+  return crypto.timingSafeEqual(providedHash, configuredHash);
+}
+
 function createSession(user) {
   const token = crypto.randomBytes(32).toString("hex");
   sessions.set(token, {
@@ -78,24 +85,90 @@ function authMiddleware(req, res, next) {
   next();
 }
 
-// ─── Auth (Email + password + membership check) ───
-app.post("/api/auth/login", async (req, res) => {
-  const { email, password } = req.body || {};
+function validateCredentials(email, password) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
   const normalizedPassword = String(password || "");
 
   if (!normalizedEmail || !normalizedPassword) {
-    return res.status(400).json({ error: "email and password are required" });
+    return { error: "email and password are required" };
   }
 
   const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!emailPattern.test(normalizedEmail)) {
-    return res.status(400).json({ error: "Enter a valid email address" });
+    return { error: "Enter a valid email address" };
   }
 
-  const user = { email: normalizedEmail, name: normalizedEmail.split("@")[0] || "User", membership: "active" };
-  const token = createSession(user);
-  res.json({ success: true, token, user });
+  if (normalizedPassword.length > 128) {
+    return { error: "Password must be 128 characters or fewer" };
+  }
+
+  return { email: normalizedEmail, password: normalizedPassword };
+}
+
+function getPublicUser(user) {
+  return { email: user.email, name: user.name, membership: user.membership };
+}
+
+// ─── Auth (public registration and password login) ───
+app.post("/api/auth/register", async (req, res) => {
+  const credentials = validateCredentials(req.body?.email, req.body?.password);
+  if (credentials.error) {
+    return res.status(400).json({ error: credentials.error });
+  }
+  if (credentials.password.length < 8) {
+    return res.status(400).json({ error: "Password must be at least 8 characters" });
+  }
+
+  try {
+    const user = await registerUser(credentials.email, credentials.password);
+    if (!user) {
+      return res.status(409).json({ error: "An account with this email already exists" });
+    }
+
+    const token = createSession(user);
+    return res.status(201).json({ success: true, token, user });
+  } catch (error) {
+    console.error("Registration error:", error.message);
+    return res.status(500).json({ error: "Unable to create account right now" });
+  }
+});
+
+app.post("/api/auth/login", async (req, res) => {
+  const credentialsInput = validateCredentials(req.body?.email, req.body?.password);
+  if (credentialsInput.error) {
+    return res.status(400).json({ error: credentialsInput.error });
+  }
+
+  const { email: normalizedEmail, password: normalizedPassword } = credentialsInput;
+  const credentials = getCredentialMap();
+  const memberEmails = new Set(getMemberEmails());
+
+  try {
+    const registeredUser = await findUser(normalizedEmail);
+    const configuredPassword = credentials.get(normalizedEmail);
+    const isLegacyUser =
+      configuredPassword &&
+      memberEmails.has(normalizedEmail) &&
+      passwordsMatch(normalizedPassword, configuredPassword);
+
+    if (!registeredUser && !isLegacyUser) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+    if (registeredUser && !(await verifyUserPassword(registeredUser, normalizedPassword))) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    const user = registeredUser ? getPublicUser(registeredUser) : {
+      email: normalizedEmail,
+      name: normalizedEmail.split("@")[0] || "User",
+      membership: "active",
+    };
+    const token = createSession(user);
+    return res.json({ success: true, token, user });
+  } catch (error) {
+    console.error("Login error:", error.message);
+    return res.status(500).json({ error: "Unable to sign in right now" });
+  }
 });
 
 app.get("/api/auth/me", authMiddleware, (req, res) => {
@@ -223,10 +296,14 @@ app.post("/api/chat", authMiddleware, async (req, res) => {
 });
 
 // ─── Start Server ───
-app.listen(PORT, () => {
-  console.log(`\n🚀 AI Codebase Knowledge Server v2.0 running on port ${PORT}`);
-  console.log(`   Health: http://localhost:${PORT}/api/health`);
-  console.log(`   Gemini API: ${process.env.GEMINI_API_KEY ? "✅ Configured" : "❌ Not configured"}`);
-  console.log(`   GitHub Token: ${process.env.GITHUB_TOKEN ? "✅ Configured" : "⚠️  Not set (rate limits may apply)"}\n`);
-  console.log(`   Password Auth: ${process.env.LOGIN_USERS ? "✅ Configured" : "❌ LOGIN_USERS missing"}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`\n🚀 AI Codebase Knowledge Server v2.0 running on port ${PORT}`);
+    console.log(`   Health: http://localhost:${PORT}/api/health`);
+    console.log(`   Gemini API: ${process.env.GEMINI_API_KEY ? "✅ Configured" : "❌ Not configured"}`);
+    console.log(`   GitHub Token: ${process.env.GITHUB_TOKEN ? "✅ Configured" : "⚠️  Not set (rate limits may apply)"}\n`);
+    console.log(`   Password Auth: ${process.env.LOGIN_USERS ? "✅ Configured" : "❌ LOGIN_USERS missing"}`);
+  });
+}
+
+module.exports = { app };

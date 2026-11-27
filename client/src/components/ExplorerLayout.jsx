@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react'
 import OverviewTab from './tabs/OverviewTab'
 import StructureTab from './tabs/StructureTab'
-import GraphTab from './tabs/GraphTab'
+import ArchitectureTab from './tabs/ArchitectureTab'
 import QATab from './tabs/QATab'
 import TutorialsTab from './tabs/TutorialsTab'
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'structure', label: 'Structure' },
-  { id: 'graph', label: 'Graph' },
+  { id: 'architecture', label: 'Architecture' },
   { id: 'qa', label: 'Q&A' },
   { id: 'tutorials', label: 'Tutorials' },
 ]
@@ -184,7 +184,7 @@ export default function ExplorerLayout({
         <div className="explorer-content">
           {activeTab === 'overview' && <OverviewTab data={analysisData} />}
           {activeTab === 'structure' && <StructureTab data={analysisData} />}
-          {activeTab === 'graph' && <GraphTab data={analysisData} />}
+          {activeTab === 'architecture' && <ArchitectureTab data={analysisData} />}
           {activeTab === 'qa' && <QATab data={analysisData} authToken={authToken} />}
           {activeTab === 'tutorials' && <TutorialsTab data={analysisData} />}
         </div>
@@ -192,4 +192,3 @@ export default function ExplorerLayout({
     </div>
   )
 }
-

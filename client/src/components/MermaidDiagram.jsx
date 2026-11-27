@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import mermaid from 'mermaid'
 
 mermaid.initialize({
@@ -24,30 +24,43 @@ mermaid.initialize({
 
 export default function MermaidDiagram({ chart }) {
   const containerRef = useRef(null)
+  const [renderError, setRenderError] = useState(null)
 
   useEffect(() => {
     if (!chart || !containerRef.current) return
 
+    let active = true
     const render = async () => {
       try {
         containerRef.current.innerHTML = ''
-        // Mermaid can sometimes return an "error SVG" instead of throwing.
-        // Parse first so invalid charts render nothing (no error banner).
         await mermaid.parse(chart)
         const id = `mermaid-${Date.now()}`
         const { svg } = await mermaid.render(id, chart)
-        if (containerRef.current) {
+        if (active && containerRef.current) {
           containerRef.current.innerHTML = svg
         }
       } catch (err) {
         console.warn('Mermaid render error:', err)
-        // Keep the UI clean—don't show Mermaid's error output or raw chart text.
-        if (containerRef.current) containerRef.current.innerHTML = ''
+        if (active && containerRef.current) {
+          containerRef.current.innerHTML = ''
+          setRenderError(chart)
+        }
       }
     }
 
     render()
+    return () => {
+      active = false
+    }
   }, [chart])
 
-  return <div ref={containerRef} className="diagram-container" />
+  return (
+    <div ref={containerRef} className="diagram-container">
+      {renderError === chart && (
+        <p className="architecture-warning" role="status">
+          The architecture diagram could not be rendered. Check the analyzed project structure instead.
+        </p>
+      )}
+    </div>
+  )
 }

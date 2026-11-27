@@ -1,5 +1,3 @@
-import MermaidDiagram from '../MermaidDiagram'
-
 export default function OverviewTab({ data }) {
   if (!data) {
     return (
@@ -33,13 +31,6 @@ export default function OverviewTab({ data }) {
         <p>{data.summary}</p>
       </div>
 
-      {data.mermaidDiagram && (
-        <div className="card diagram-card">
-          <h3>Architecture Map</h3>
-          <MermaidDiagram chart={data.mermaidDiagram} />
-        </div>
-      )}
     </div>
   )
 }
-
